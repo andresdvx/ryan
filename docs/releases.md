@@ -10,6 +10,25 @@
 
 No se ha configurado una clave de producción ni publicado una Release automáticamente al modificar este proyecto. Es necesario completar la configuración siguiente en el repositorio público `andresdvx/ryan`.
 
+## Identidad visual de Windows
+
+El ejecutable, el instalador, el desinstalador y el acceso directo usan el icono de
+Ryan: una marca de panda sobre fondo coral. El asistente NSIS incluye una portada
+y una cabecera propias, en azul oscuro, crema y coral. Conserva los textos nativos
+en español e inglés y la opción de crear un acceso directo en su pantalla final.
+
+Los recursos ya están incluidos en el repositorio; compilar no requiere generarlos.
+Para regenerarlos o ajustar sus colores y dibujo, modifica y ejecuta en Windows:
+
+```powershell
+./tools/build-branding.ps1
+```
+
+El script genera `src-tauri/icons/icon.png`, un `icon.ico` con siete tamaños
+(16–256 px), y los BMP de 24 bits de `src-tauri/installer/`. Estos se configuran en
+`src-tauri/tauri.conf.json`. No modifica el identificador de la aplicación ni el
+comportamiento del actualizador.
+
 ## 1. Preparación de herramientas
 
 En Windows, con Rust estable reciente, las Build Tools C++ de Visual Studio y Node.js 22 o posterior:
