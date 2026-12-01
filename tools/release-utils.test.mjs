@@ -9,6 +9,49 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { validVersion, readVersion, names, verifySignature, manifest, checksums } from "./release-utils.mjs";
 
+test("icono de Windows con siete resoluciones y frames PNG válidos", async () => {
+  const icon = await readFile(new URL("../src-tauri/icons/icon.ico", import.meta.url));
+  assert.equal(icon.readUInt16LE(0), 0);
+  assert.equal(icon.readUInt16LE(2), 1);
+  assert.equal(icon.readUInt16LE(4), 7);
+  const sizes = [];
+  for (let i = 0; i < 7; i++) {
+    const entry = 6 + i * 16;
+    const size = icon[entry] || 256;
+    assert.equal(icon[entry + 1] || 256, size);
+    assert.equal(icon.readUInt16LE(entry + 6), 32);
+    const length = icon.readUInt32LE(entry + 8);
+    const offset = icon.readUInt32LE(entry + 12);
+    assert.ok(offset >= 118 && offset + length <= icon.length);
+    assert.equal(icon.subarray(offset, offset + 8).toString("hex"), "89504e470d0a1a0a");
+    assert.equal(icon.readUInt32BE(offset + 16), size);
+    assert.equal(icon.readUInt32BE(offset + 20), size);
+    sizes.push(size);
+  }
+  assert.deepEqual(sizes, [16, 24, 32, 48, 64, 128, 256]);
+});
+
+test("NSIS usa la identidad de Ryan y bitmaps de 24 bits en sus tamaños nativos", async () => {
+  const config = JSON.parse(await readFile(new URL("../src-tauri/tauri.conf.json", import.meta.url), "utf8"));
+  const nsis = config.bundle.windows.nsis;
+  assert.equal(nsis.installerIcon, config.bundle.icon[0]);
+  assert.equal(nsis.uninstallerIcon, config.bundle.icon[0]);
+  assert.equal(nsis.uninstallerHeaderImage, nsis.headerImage);
+  assert.equal(nsis.installMode, "currentUser");
+  assert.deepEqual(nsis.languages, ["Spanish", "English"]);
+  for (const [file, width, height] of [
+    [nsis.headerImage, 150, 57], [nsis.sidebarImage, 164, 314],
+  ]) {
+    const bitmap = await readFile(new URL(`../src-tauri/${file}`, import.meta.url));
+    assert.equal(bitmap.toString("ascii", 0, 2), "BM");
+    assert.equal(bitmap.readUInt32LE(2), bitmap.length);
+    assert.equal(bitmap.readInt32LE(18), width);
+    assert.equal(bitmap.readInt32LE(22), height);
+    assert.equal(bitmap.readUInt16LE(28), 24);
+    assert.equal(bitmap.readUInt32LE(30), 0);
+  }
+});
+
 function signedFixture(version = "0.2.0") {
   const { privateKey, publicKey } = generateKeyPairSync("ed25519");
   const id = randomBytes(8);
