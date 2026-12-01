@@ -17,6 +17,8 @@
 .env.*
 *.pem
 *.pfx
+*.key
+*.key.pub
 settings.json
 settings.backup.json
 
@@ -34,3 +36,7 @@ settings.backup.json
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Distribución y herramientas de empaquetado locales
+/dist/
+/tools/release/node_modules/

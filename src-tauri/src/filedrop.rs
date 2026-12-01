@@ -4,6 +4,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
@@ -31,6 +32,7 @@ const QUIET_AFTER_DROP: Duration = Duration::from_millis(1500);
 /// Lo último que se soltó y lo último que se convirtió.
 #[derive(Default)]
 pub struct DropState {
+    operations: AtomicUsize,
     files: Mutex<Vec<FileInfo>>,
     outputs: Mutex<Vec<PathBuf>>,
     /// Qué muestra el menú: `full` (analizar, resumir, preguntar y convertir) o `convert` (solo las conversiones).
@@ -42,8 +44,37 @@ pub struct DropState {
 }
 
 impl DropState {
+    pub fn is_busy(&self) -> bool { self.operations.load(Ordering::SeqCst) != 0 }
     fn files(&self) -> Vec<FileInfo> {
         self.files.lock().expect("archivos envenenado").clone()
+    }
+}
+
+struct ConversionGuard<'a>(&'a AtomicUsize);
+impl<'a> ConversionGuard<'a> {
+    fn new(state: &'a DropState) -> Self {
+        state.operations.fetch_add(1, Ordering::SeqCst);
+        Self(&state.operations)
+    }
+}
+impl Drop for ConversionGuard<'_> {
+    fn drop(&mut self) { self.0.fetch_sub(1, Ordering::SeqCst); }
+}
+
+#[cfg(test)]
+mod conversion_guard_tests {
+    use super::*;
+    #[test]
+    fn una_conversion_oculta_sigue_bloqueando_el_reinicio() {
+        let state = DropState::default();
+        assert!(!state.is_busy());
+        let first = ConversionGuard::new(&state);
+        let second = ConversionGuard::new(&state);
+        assert!(state.is_busy());
+        drop(first);
+        assert!(state.is_busy());
+        drop(second);
+        assert!(!state.is_busy());
     }
 }
 
@@ -443,6 +474,9 @@ fn run_request(app: &AppHandle, request: incoming::AiRequest, announce: bool) {
 
 #[tauri::command]
 pub async fn file_menu_convert(app: AppHandle, target: String) -> Result<Value, String> {
+    let state = app.state::<DropState>();
+    // Cerrar el menú no cancela una escritura en curso: el actualizador debe esperar igualmente.
+    let _conversion = ConversionGuard::new(&state);
     let files = app.state::<DropState>().files();
     if files.is_empty() {
         return Err("Ya no hay ningún archivo en el menú; suéltalo otra vez.".into());

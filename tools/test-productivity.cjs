@@ -40,6 +40,12 @@ async function main() {
           case "get_character": return data.settings.character;
           case "get_assistant_name": return data.settings.assistant_name;
           case "get_productivity": return structuredClone(p);
+          case "get_update_status": return data.updates;
+          case "check_updates":
+            data.updates = { ...data.updates, enabled: true, distribution: "installed", phase: "ready", version: "0.2.0", notes: "<script>novedades, no código</script>" };
+            return data.updates;
+          case "install_update": return;
+          case "open_link": return;
           case "get_media": return null;
           case "list_memories": return [];
           case "list_tasks": return { items: data.tasks };
@@ -132,8 +138,34 @@ async function main() {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `sin desbordamiento a ${width}px`);
       assert.equal(await page.locator("#view-today").evaluate(el => el.scrollWidth > el.clientWidth), false);
     }
+    // El instalador descarga automáticamente pero nunca instala sin el clic explícito.
+    await page.evaluate(() => window.emitTest("update-status", {
+      current_version: "0.1.0", distribution: "installed", enabled: true, phase: "idle", version: null, notes: null,
+      message: "Comprueba y descarga automáticamente; confirma el reinicio.", error: null,
+    }));
+    await page.locator("#settings-btn").click();
+    await page.locator('[data-panel="system"]').first().click();
+    // La consulta inicial del mock es la edición de desarrollo; el evento actualiza el estado instalado.
+    await page.evaluate(() => window.emitTest("update-status", { current_version: "0.1.0", distribution: "installed", enabled: true, phase: "idle", message: "Confirmar reinicio", error: null }));
+    await page.locator("#update-check").click();
+    await page.locator("#update-install").waitFor({ state: "visible" });
+    for (const width of [380, 620, 880]) {
+      await page.setViewportSize({ width, height: 720 });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `actualizaciones sin desbordamiento a ${width}px`);
+    }
+    assert.equal(await page.locator("#update-notes script").count(), 0, "las notas no se interpretan como HTML");
+    assert.equal(await page.evaluate(() => window.calls.filter(c => c.cmd === "install_update").length), 0);
+    await page.locator("#input").evaluate(el => { el.value = "Borrador sin enviar"; });
+    await page.locator("#update-install").click();
+    assert.equal(await page.evaluate(() => window.calls.filter(c => c.cmd === "install_update").length), 0, "no pierde borradores");
+    await page.locator("#input").evaluate(el => { el.value = ""; });
+    await page.locator("#update-install").click();
+    assert.equal(await page.evaluate(() => window.calls.filter(c => c.cmd === "install_update").length), 1);
+    await page.evaluate(() => window.emitTest("update-status", { current_version: "0.1.0", distribution: "standalone", enabled: false, phase: "disabled", message: "Sin instalador", error: null }));
+    assert.equal(await page.locator("#update-check").isDisabled(), true);
+    assert.equal(await page.locator("#update-install").isVisible(), false);
     assert.deepEqual(errors, []);
-    console.log("✓ Recurrencia, temporizador, edición/revisión/ejecución/cancelación de rutinas y diseños 380/620/880 px.");
+    console.log("✓ Productividad, diseños 380/620/880 px y actualización con consentimiento, notas seguras y protección de borradores.");
     await context.close();
   } finally {
     await browser?.close();

@@ -110,6 +110,11 @@ pub struct Assistant {
 }
 
 impl Assistant {
+    /// El instalador no debe interrumpir un turno o una rutina en ejecución.
+    pub fn try_idle_guard(&self) -> Option<std::sync::MutexGuard<'_, ()>> {
+        self.turn.try_lock().ok()
+    }
+
     pub fn new(executor: Arc<ToolExecutor>, bus: Arc<EventBus>) -> Self {
         Self { executor, bus, history: Mutex::new(Vec::new()), turn: Mutex::new(()) }
     }
@@ -692,6 +697,15 @@ mod tests {
         let bus = Arc::new(EventBus::new());
         let executor = Arc::new(ToolExecutor::new(registry, PermissionPolicy::default(), bus.clone()));
         (Assistant::new(executor, bus.clone()), safe_runs, confirm_runs, bus)
+    }
+
+    #[test]
+    fn la_actualizacion_reserva_un_turno_inactivo_hasta_soltarlo() {
+        let (assistant, ..) = setup();
+        let guard = assistant.try_idle_guard().expect("está inactivo");
+        assert!(assistant.try_idle_guard().is_none(), "no se puede iniciar otra operación durante el reinicio");
+        drop(guard);
+        assert!(assistant.try_idle_guard().is_some());
     }
 
     #[test]

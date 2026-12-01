@@ -1,0 +1,98 @@
+name: Windows release
+
+on:
+  push:
+    tags: ["v[0-9]*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    outputs:
+      prerelease: ${{ steps.version.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: tools/release/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+      - name: Validate version
+        id: version
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          $version = node tools/release.mjs version $env:RELEASE_TAG
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "prerelease=$($version.Split('+')[0].Contains('-').ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+      - name: Install release tools and test packaging logic
+        run: |
+          npm ci --prefix tools/release --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node --test tools/release-utils.test.mjs
+      - name: Build signed installer and standalone exe
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+          RYAN_UPDATER_PUBLIC_KEY: ${{ vars.RYAN_UPDATER_PUBLIC_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: ./tools/build-release.ps1 -Tag $env:RELEASE_TAG
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ryan-v${{ steps.version.outputs.version }}-windows-x64
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 14
+
+  draft-release:
+    if: github.ref_type == 'tag'
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            try {
+              const {data} = await github.rest.repos.getReleaseByTag({...context.repo, tag: context.ref.replace('refs/tags/', '')});
+              if (!data.draft) core.setFailed('La versión ya está publicada. Usa un tag nuevo; no sobrescribas activos publicados.');
+            } catch (error) {
+              if (error.status !== 404) throw error;
+            }
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Ryan-*-windows-x64
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          prerelease: ${{ needs.windows.outputs.prerelease == 'true' }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: dist/*
+          body: |
+            ## Descargas para Windows 10/11 de 64 bits
+            - **`Ryan-…-windows-x64-setup.exe`**: instalador recomendado. Incluye búsqueda y descarga automática de actualizaciones firmadas; tú confirmas el reinicio.
+            - **`Ryan-…-windows-x64.exe`**: ejecutable sin instalador. Las nuevas versiones se descargan manualmente desde Releases.
+            - `latest.json`, `.sig` y `SHA256SUMS.txt`: metadatos y comprobaciones; no son instaladores.
+
+            Conserva tus datos en `%APPDATA%\ZenPet`. Ambos formatos necesitan WebView2; el instalador lo descarga si falta.

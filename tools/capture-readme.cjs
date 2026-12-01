@@ -49,6 +49,7 @@ async function main() {
         switch (cmd) {
           case "get_settings": return data.settings;
           case "get_productivity": return data.productivity;
+          case "get_update_status": return data.updates;
           case "get_character": return data.settings.character;
           case "get_assistant_name": return data.settings.assistant_name;
           case "list_reminders": return { items: data.reminders, max: 50 };

@@ -72,4 +72,9 @@ const productivity = {
   ] }],
   active_routine: null,
 };
-module.exports = { now, settings, reminders, tasks, conversations, activity, media, fileMenu, productivity };
+const updates = {
+  current_version: "0.1.0", distribution: "development", enabled: false, phase: "disabled",
+  message: "Las actualizaciones firmadas están disponibles en la edición instalada.",
+  version: null, notes: null, downloaded: 0, total: null, error: null,
+};
+module.exports = { now, settings, reminders, tasks, conversations, activity, media, fileMenu, productivity, updates };

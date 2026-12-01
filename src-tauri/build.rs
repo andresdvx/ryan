@@ -22,6 +22,11 @@ fn mirror(src: &Path, dst: &Path) -> io::Result<()> {
 }
 
 fn main() {
+    println!("cargo:rerun-if-env-changed=RYAN_DISTRIBUTION");
+    println!("cargo:rerun-if-env-changed=RYAN_UPDATER_PUBLIC_KEY");
+    if let Ok(mode) = std::env::var("RYAN_DISTRIBUTION") {
+        assert!(matches!(mode.as_str(), "installed" | "standalone"), "RYAN_DISTRIBUTION debe ser installed o standalone");
+    }
     println!("cargo:rerun-if-changed=../assets");
     let assets = Path::new("../assets");
     if assets.is_dir() {

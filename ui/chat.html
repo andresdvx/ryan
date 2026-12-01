@@ -42,6 +42,10 @@
     </div>
   </aside>
   <div class="workspace-body">
+  <aside id="update-banner" class="update-banner" aria-label="Actualización disponible" hidden>
+    <span id="update-banner-text"></span>
+    <button type="button" id="update-review">Revisar actualización</button>
+  </aside>
   <div id="log-switch" class="subtabs" role="tablist" aria-label="Qué registro ver" hidden>
     <button type="button" class="subtab active" role="tab" data-part="history" aria-selected="true">💬 Conversaciones</button>
     <button type="button" class="subtab" role="tab" data-part="activity" aria-selected="false">🧾 Lo que hizo Ryan</button>
@@ -454,6 +458,21 @@
 
       <!-- Sistema -->
       <div class="panel" data-panel="system" hidden>
+        <section id="updates-card" class="card field" aria-labelledby="updates-heading">
+          <h3 id="updates-heading" tabindex="-1">Ryan · Actualizaciones</h3>
+          <p id="update-current" class="hint">Consultando la versión…</p>
+          <p id="update-policy" class="hint"></p>
+          <p id="update-status" role="status"></p>
+          <progress id="update-progress" max="100" aria-label="Descarga de la actualización" hidden></progress>
+          <details id="update-notes-wrap" hidden><summary>Novedades de la versión</summary><p id="update-notes" class="update-notes"></p></details>
+          <div class="row">
+            <button type="button" id="update-check" disabled>Buscar actualizaciones</button>
+            <button type="button" id="update-install" hidden>Instalar y reiniciar</button>
+            <button type="button" id="update-releases" class="secondary">Abrir Releases</button>
+          </div>
+          <p id="update-restart-hint" class="hint" hidden>Instalar cerrará Ryan y lo reiniciará al terminar. Se conservarán tus ajustes, recordatorios, tareas y rutinas. Envía o retira cualquier borrador o adjunto y pausa el temporizador antes de continuar.</p>
+          <p id="update-message" class="message" role="status"></p>
+        </section>
         <form id="shortcut-form" class="card field" autocomplete="off">
           <h3>Atajo para abrir el chat</h3>
           <div class="mods">
@@ -569,6 +588,7 @@
   <script src="richtext.js"></script>
   <script src="chat.js"></script>
   <script src="productivity.js"></script>
+  <script src="updates.js"></script>
   <script src="player.js"></script>
 </body>
 </html>
