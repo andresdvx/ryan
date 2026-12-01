@@ -1,0 +1,9 @@
+{
+  "name": "ryan-release-tools",
+  "private": true,
+  "version": "1.0.0",
+  "description": "CLI fijada para empaquetar Ryan; no es una dependencia de la interfaz.",
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.0"
+  }
+}

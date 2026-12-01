@@ -10,6 +10,9 @@ pub struct RoutineRun {
     active: Mutex<Option<(u64, String)>>,
     cancelled: AtomicBool,
 }
+impl RoutineRun {
+    pub fn is_active(&self) -> bool { self.active.lock().map(|active| active.is_some()).unwrap_or(true) }
+}
 
 #[tauri::command]
 pub fn get_productivity(app: AppHandle) -> Result<Value, String> {

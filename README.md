@@ -17,6 +17,7 @@ Está escrito en **Rust** con **Tauri 2**, y puede usar **Gemini, Claude, OpenAI
 - [Seguridad](#seguridad)
 - [Requisitos](#requisitos)
 - [Descarga](#descarga)
+- [Actualizaciones](#actualizaciones)
 - [Configuración](#configuración)
 - [Ejecución](#ejecución)
 - [Uso](#uso)
@@ -196,20 +197,43 @@ La IA **no tiene terminal ni ejecuta comandos**: solo puede usar herramientas co
 ## Requisitos
 
 - **Windows 10 u 11 de 64 bits.** Solo funciona en Windows.
-- **[Rust](https://rustup.rs)** (instálalo con `rustup`; el proyecto se probó con Rust 1.99).
-- **Herramientas de compilación de C++ de Visual Studio:** instala las [Build Tools](https://visualstudio.microsoft.com/es/visual-cpp-build-tools/) y marca la carga de trabajo *Desarrollo para el escritorio con C++*.
-- **WebView2 Runtime.** Ya viene con Windows 11 y con casi todos los Windows 10; si no, [descárgalo](https://developer.microsoft.com/microsoft-edge/webview2/).
-- **Git** (opcional, para clonar el repositorio).
+- **WebView2 Runtime.** El instalador lo descarga si falta (requiere internet). Para el `.exe` sin instalador debes tenerlo instalado; viene con Windows 11 y muchos Windows 10, o puedes [descargarlo de Microsoft](https://developer.microsoft.com/microsoft-edge/webview2/).
 - **Una IA:** una API key de [Gemini](https://aistudio.google.com/apikey), [Claude](https://console.anthropic.com/settings/keys) u [OpenAI](https://platform.openai.com/api-keys), o [Ollama](https://ollama.com/download) para usar modelos locales sin clave.
+
+**Solo para compilar desde el código:** [Rust](https://rustup.rs) estable reciente (probado con 1.99), [Build Tools de Visual Studio](https://visualstudio.microsoft.com/es/visual-cpp-build-tools/) con *Desarrollo para el escritorio con C++* y, opcionalmente, Git. Para generar instaladores también necesitas Node.js 22 o posterior. **No necesitas Rust ni Visual Studio para usar las descargas de Releases.**
 
 ## Descarga
 
-Con Git:
+En [GitHub Releases](https://github.com/andresdvx/ryan/releases/latest), cada versión publicada mediante el nuevo flujo ofrece:
+
+| Archivo | Para qué sirve |
+| --- | --- |
+| `Ryan-vX.Y.Z-windows-x64-setup.exe` | **Instalador recomendado.** Instala Ryan para tu usuario, sin exigir permisos de administrador, y permite recibir actualizaciones firmadas. |
+| `Ryan-vX.Y.Z-windows-x64.exe` | **Ejecutable sin instalador.** Guárdalo donde quieras y ábrelo. Necesita WebView2; se actualiza descargando y reemplazando manualmente el `.exe`, con Ryan cerrado. |
+| `latest.json`, `*.sig`, `SHA256SUMS.txt` | Metadatos de actualización, firma y comprobaciones. No son programas para ejecutar. |
+
+Ambas ediciones guardan sus datos en `%APPDATA%\ZenPet`, no junto al ejecutable. El `.exe` sin instalador **no es una edición con datos portables**. Cierra Ryan desde la bandeja antes de cambiar entre ediciones.
+
+Para preparar y publicar estos archivos por primera vez, consulta la [guía de distribución](docs/releases.md). El flujo crea un borrador de Release; no publica nada hasta que lo revises.
+
+Si prefieres compilarlo tú:
 
 ```bash
 git clone https://github.com/andresdvx/ryan.git
 cd ryan
 ```
+
+## Actualizaciones
+
+La edición instalada y configurada para distribución comprueba las versiones unos **30 segundos después de iniciar** y después cada **6 horas**, mientras Ryan esté abierto. Descarga la nueva versión en segundo plano y **verifica su firma y la versión firmada**. No instala ni reinicia sin tu confirmación.
+
+Cuando esté preparada aparecerá un aviso. Ve a **Ajustes → Sistema → Actualizaciones** y pulsa **Instalar y reiniciar**. Antes debes terminar las acciones o rutinas pendientes, cerrar la barra rápida y los menús de archivos, enviar o retirar los borradores/adjuntos y pausar el temporizador de enfoque. Se conservan tus ajustes, claves, conversaciones, recordatorios, tareas y rutinas.
+
+También puedes pulsar **Buscar actualizaciones** manualmente. Si no hay conexión o una firma no es válida, Ryan sigue funcionando y no instala el archivo. La descarga preparada permanece en memoria durante esa sesión; si sales sin instalarla, se volverá a descargar cuando haya una nueva comprobación.
+
+El `.exe` sin instalador y las compilaciones de desarrollo no ejecutan el instalador automáticamente: ofrecen el enlace a Releases. Los instaladores de prueba generados con `-WithoutUpdater` tampoco se actualizan automáticamente.
+
+> La firma de actualización de Tauri es independiente de la firma de editor de Windows (Authenticode). Sin un certificado de editor, Windows puede mostrar una advertencia de aplicación desconocida. Verifica el origen y los archivos; no hace falta desactivar las protecciones del sistema.
 
 ### Un compañero con carácter
 
@@ -265,7 +289,7 @@ La primera vez descarga y compila las dependencias, y **puede tardar varios minu
 cargo run -p ryan --release
 ```
 
-El ejecutable queda en `target\release\ryan.exe` y puedes abrirlo con doble clic.
+El ejecutable queda en `target\release\ryan.exe` y puedes abrirlo con doble clic. `cargo run` no crea un instalador ni habilita las actualizaciones de distribución; para ello usa la [guía de releases](docs/releases.md).
 
 Al arrancar aparece tu compañero en una esquina del escritorio y un icono en la bandeja del sistema. Haz clic en él, pulsa el atajo o usa el icono de la bandeja para abrir el chat. Solo se abre una copia a la vez. Para cerrarlo, usa el icono de la bandeja > **Salir**.
 

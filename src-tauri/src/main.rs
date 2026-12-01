@@ -33,6 +33,7 @@ mod notify;
 mod power;
 mod profiles;
 mod productivity;
+mod updates;
 mod secrets;
 mod system_events;
 mod usage;
@@ -1294,9 +1295,10 @@ fn main() {
     tauri::Builder::default()
         .manage(music::MusicFlag::default())
         .manage(filedrop::DropState::default())
-        .plugin(tauri_plugin_dialog::init())
         // Debe ser el primer plugin: si ya hay una copia en marcha, esta se cierra y abre el chat de la otra.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_chat(app)))
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|app, shortcut, event| {
@@ -1320,6 +1322,9 @@ fn main() {
             hide_chat,
             submit_message,
             set_profile,
+            updates::get_update_status,
+            updates::check_updates,
+            updates::install_update,
             productivity::get_productivity,
             productivity::focus_action,
             productivity::save_routine,
@@ -1408,6 +1413,7 @@ fn main() {
             place_in_corner(&pet)?;
             let bus = Arc::new(EventBus::new());
             let settings = Settings::load();
+            app.manage(updates::Updates::new(&app.package_info().version.to_string()));
             let live = settings.effective();
             let flags = Arc::new(BehaviorFlags::new(live.wander, live.look_at_cursor));
             behavior::spawn(app.handle().clone(), bus.clone(), flags.clone());
@@ -1472,6 +1478,7 @@ fn main() {
             notify::spawn(app.handle().clone());
             power::spawn(app.handle().clone());
             usage::spawn(app.handle().clone());
+            updates::spawn(app.handle().clone());
             Ok(())
         })
         .run(tauri::generate_context!())
