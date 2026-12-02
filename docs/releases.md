@@ -29,6 +29,13 @@ El script genera `src-tauri/icons/icon.png`, un `icon.ico` con siete tamaños
 `src-tauri/tauri.conf.json`. No modifica el identificador de la aplicación ni el
 comportamiento del actualizador.
 
+`src-tauri/build.rs` incrusta explícitamente ese mismo ICO en el ejecutable de
+Windows (instalado y standalone) y vuelve a generar el recurso cuando cambia el
+archivo, incluso si Cargo reutiliza una compilación anterior. El acceso directo
+del instalador toma su icono de ese ejecutable. Si Windows muestra un icono viejo
+después de actualizar, vuelve a crear el acceso directo y reinicia el Explorador
+de Windows para refrescar su caché.
+
 ## 1. Preparación de herramientas
 
 En Windows, con Rust estable reciente, las Build Tools C++ de Visual Studio y Node.js 22 o posterior:

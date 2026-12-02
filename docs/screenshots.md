@@ -46,4 +46,4 @@ Con las mismas dependencias y `NODE_PATH`, ejecuta:
 node tools/test-productivity.cjs
 ```
 
-Comprueba el formulario de recurrencia, los controles del temporizador, la creación y edición de rutinas, la revisión antes de ejecutar, la cancelación y los anchos de 380, 620 y 880 px. Usa una API simulada; la persistencia y los permisos reales se prueban con `cargo test --workspace`.
+Comprueba el formulario de recurrencia, los controles del temporizador, la creación y edición de rutinas, la revisión antes de ejecutar, la cancelación y los anchos de 380, 620 y 880 px. También recorre todas las secciones de Ajustes y vuelve a Chat, Hoy, Pendientes y Registro para comprobar que sus paneles sigan visibles. Usa una API simulada; la persistencia y los permisos reales se prueban con `cargo test --workspace`.

@@ -24,6 +24,9 @@ fn mirror(src: &Path, dst: &Path) -> io::Result<()> {
 fn main() {
     println!("cargo:rerun-if-env-changed=RYAN_DISTRIBUTION");
     println!("cargo:rerun-if-env-changed=RYAN_UPDATER_PUBLIC_KEY");
+    // El recurso de Windows también pertenece al .exe instalado y al standalone,
+    // no solo al setup. Invalidar la caché de Cargo si cambia la marca.
+    println!("cargo:rerun-if-changed=icons/icon.ico");
     if let Ok(mode) = std::env::var("RYAN_DISTRIBUTION") {
         assert!(matches!(mode.as_str(), "installed" | "standalone"), "RYAN_DISTRIBUTION debe ser installed o standalone");
     }
@@ -32,5 +35,7 @@ fn main() {
     if assets.is_dir() {
         mirror(assets, Path::new("../ui/assets")).expect("no se pudieron copiar los assets a ui/assets");
     }
-    tauri_build::build()
+    let windows = tauri_build::WindowsAttributes::new().window_icon_path("icons/icon.ico");
+    tauri_build::try_build(tauri_build::Attributes::new().windows_attributes(windows))
+        .expect("no se pudieron generar los recursos de Ryan");
 }

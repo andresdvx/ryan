@@ -164,8 +164,31 @@ async function main() {
     await page.evaluate(() => window.emitTest("update-status", { current_version: "0.1.0", distribution: "standalone", enabled: false, phase: "disabled", message: "Sin instalador", error: null }));
     assert.equal(await page.locator("#update-check").isDisabled(), true);
     assert.equal(await page.locator("#update-install").isVisible(), false);
+    // Cambiar una sección de Ajustes no debe ocultar los paneles de otras vistas.
+    for (const width of [380, 620, 880]) {
+      await page.setViewportSize({ width, height: 720 });
+      for (const section of ["pet", "ai", "alerts", "system", "security"]) {
+        await page.locator(`#view-settings .subtab[data-panel="${section}"]`).click();
+        assert.equal(await page.locator(`#view-settings .panel[data-panel="${section}"]`).isVisible(), true);
+        assert.equal(await page.locator("#view-settings .panel:visible").count(), 1);
+        for (const [tab, content] of [
+          ["today", "#view-today .panel"],
+          ["reminders", "#view-reminders .panel"],
+          ["chat", "#input"],
+          ["log", "#history-list-view"],
+        ]) {
+          await page.locator(`[data-tab="${tab}"]`).click();
+          assert.equal(await page.locator(content).isVisible(), true, `${tab} visible tras Ajustes/${section} a ${width}px`);
+          assert.equal(await page.locator(".workspace-body > .view:visible").count(), 1);
+        }
+        await page.locator('#log-switch [data-part="activity"]').click();
+        assert.equal(await page.locator("#view-activity .panel").isVisible(), true);
+        await page.locator('#log-switch [data-part="history"]').click();
+        await page.locator("#settings-btn").click();
+      }
+    }
     assert.deepEqual(errors, []);
-    console.log("✓ Productividad, diseños 380/620/880 px y actualización con consentimiento, notas seguras y protección de borradores.");
+    console.log("✓ Productividad, navegación tras Ajustes a 380/620/880 px y actualización con consentimiento, notas seguras y protección de borradores.");
     await context.close();
   } finally {
     await browser?.close();

@@ -997,8 +997,10 @@ taskClear.addEventListener("click", async () => {
 loadTasks();
 
 // Secciones de Ajustes: una a la vez, para no tener que recorrer una lista larguísima.
-const subtabs = [...document.querySelectorAll(".subtab")];
-const panels = [...document.querySelectorAll(".panel")];
+// .panel también existe en Hoy, Pendientes y Registro: solo tocar los de Ajustes.
+const settingsView = views.settings;
+const subtabs = [...settingsView.querySelectorAll(".subtab")];
+const panels = [...settingsView.querySelectorAll(".panel[data-panel]")];
 
 function showPanel(name) {
   subtabs.forEach((tab) => {
@@ -1007,7 +1009,7 @@ function showPanel(name) {
     tab.setAttribute("aria-selected", String(active));
   });
   panels.forEach((panel) => (panel.hidden = panel.dataset.panel !== name));
-  document.querySelector(".panels").scrollTop = 0;
+  settingsView.querySelector(".panels").scrollTop = 0;
 }
 subtabs.forEach((tab) => tab.addEventListener("click", () => showPanel(tab.dataset.panel)));
 
